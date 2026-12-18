@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 允许明文（东财接口全 https，保留 http 兜底），并显式列出用到的行情域名 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">push2.eastmoney.com</domain>
+        <domain includeSubdomains="true">100.push2.eastmoney.com</domain>
+        <domain includeSubdomains="true">push2his.eastmoney.com</domain>
+        <domain includeSubdomains="true">push2ex.eastmoney.com</domain>
+        <domain includeSubdomains="true">searchapi.eastmoney.com</domain>
+        <domain includeSubdomains="true">quote.eastmoney.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

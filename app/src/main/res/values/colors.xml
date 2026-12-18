@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 亮色底：与 HTML 工作台背景一致，避免启动白闪 -->
+    <color name="wb_light_bg">#F7F5F0</color>
+    <!-- 暗色底 -->
+    <color name="wb_dark_bg">#111111</color>
+    <!-- 强调色：K 线 / 进度条 -->
+    <color name="wb_accent">#E8A33D</color>
+    <color name="wb_accent_dark">#B87A1E</color>
+    <color name="wb_transparent">#00000000</color>
+</resources>

@@ -1,0 +1,86 @@
+name: StockDesk APK
+on:
+  push:
+    branches: [ stockdesk ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Inspect SDK
+        run: |
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_SDK_ROOT/platforms" || true
+          ls "$ANDROID_SDK_ROOT/build-tools" || true
+      - name: Ensure platform 35
+        run: |
+          SDK=${ANDROID_SDK_ROOT:-$ANDROID_HOME}
+          if [ ! -d "$SDK/platforms/android-35" ]; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" || true
+          fi
+          if ! ls "$SDK"/build-tools/* > /dev/null 2>&1; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0" || true
+          fi
+      - name: Keystore
+        run: |
+          mkdir -p keystore
+          keytool -genkeypair -v -keystore keystore/release.keystore -alias stockdesk \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass stockdesk -keypass stockdesk \
+            -dname "CN=StockDesk, OU=Personal, O=Local, L=Local, ST=Local, C=CN"
+          printf 'storeFile=%s/keystore/release.keystore\nstorePassword=stockdesk\nkeyAlias=stockdesk\nkeyPassword=stockdesk\n' "$PWD" > keystore.properties
+      - name: Gradle 8.7
+        run: |
+          cd /tmp
+          curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q gradle.zip
+          echo "/tmp/gradle-8.7/bin" >> "$GITHUB_PATH"
+          /tmp/gradle-8.7/bin/gradle --version
+      - name: Build
+        run: |
+          set +e
+          gradle --no-daemon --stacktrace assembleRelease > /tmp/b1.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ] && grep -q "Unsupported compileSdk" /tmp/b1.log; then
+            echo "::warning::compileSdk unsupported - downgrade to 34 and retry"
+            sed -i -E "s/compileSdk *= *35/compileSdk = 34/g;s/compileSdkVersion *= *35/compileSdkVersion = 34/g" app/build.gradle.kts || true
+            gradle --no-daemon --stacktrace assembleRelease
+          else
+            tail -n 120 /tmp/b1.log
+            exit $RC
+          fi
+      - name: Align and Sign
+        run: |
+          SDK=${ANDROID_SDK_ROOT:-$ANDROID_HOME}
+          BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "BT=$BT"
+          APK=$(find app/build/outputs/apk/release -name "*.apk" | grep -v aligned | head -1)
+          echo "APK=$APK"
+          "$BT/zipalign" -p -f 4 "$APK" app/build/outputs/apk/release/aligned.apk
+          "$BT/apksigner" sign --ks keystore/release.keystore --ks-pass pass:stockdesk \
+            --ks-key-alias stockdesk --key-pass pass:stockdesk \
+            --out StockDesk-signed.apk app/build/outputs/apk/release/aligned.apk
+          "$BT/apksigner" verify --print-certs StockDesk-signed.apk
+          sha256sum StockDesk-signed.apk
+          ls -l StockDesk-signed.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StockDesk-APK
+          path: StockDesk-signed.apk
+      - uses: softprops/action-gh-release@v2
+        if: success()
+        with:
+          tag_name: stockdesk-latest
+          name: StockDesk APK
+          body: "自动构建签名 APK（RSA-2048 / SHA-256）"
+          files: StockDesk-signed.apk
+          fail_on_unmatched_files: false

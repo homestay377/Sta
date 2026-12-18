@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StockDesk</string>
+    <string name="app_desc">离线可用的单文件行情工作台</string>
+    <string name="toast_exit_hint">再按一次退出</string>
+    <string name="toast_download_started">已开始下载</string>
+    <string name="toast_download_failed">下载启动失败</string>
+    <string name="toast_no_browser">没有可用的浏览器</string>
+    <string name="toast_render_gone">页面已重启，请稍候</string>
+    <string name="toast_share_title">分享行情</string>
+    <string name="error_page_title">页面加载失败</string>
+    <string name="error_page_hint">离线可用：请确认设备网络</string>
+    <string name="error_page_retry">重新加载</string>
+    <string name="file_picker_title">选择文件</string>
+</resources>

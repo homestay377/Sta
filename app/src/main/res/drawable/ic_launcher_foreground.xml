@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动图前景：三根 K 线 + 一根上升折线，位于 66dp 安全区内 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 蜡烛 1：实体 -->
+    <path
+        android:fillColor="#F7F5F0"
+        android:pathData="M30,56 h10 v14 h-10 z" />
+    <!-- 蜡烛 1：上下影线 -->
+    <path
+        android:fillColor="#F7F5F0"
+        android:pathData="M34.2,46 h1.6 v10 h-1.6 z" />
+    <path
+        android:fillColor="#F7F5F0"
+        android:pathData="M34.2,70 h1.6 v6 h-1.6 z" />
+
+    <!-- 蜡烛 2：实体 -->
+    <path
+        android:fillColor="#F7F5F0"
+        android:pathData="M48,48 h10 v14 h-10 z" />
+    <!-- 蜡烛 2：上下影线 -->
+    <path
+        android:fillColor="#F7F5F0"
+        android:pathData="M52.2,38 h1.6 v10 h-1.6 z" />
+    <path
+        android:fillColor="#F7F5F0"
+        android:pathData="M52.2,62 h1.6 v6 h-1.6 z" />
+
+    <!-- 蜡烛 3：实体（强调色，代表上涨） -->
+    <path
+        android:fillColor="#E8A33D"
+        android:pathData="M66,36 h10 v16 h-10 z" />
+    <!-- 蜡烛 3：上下影线 -->
+    <path
+        android:fillColor="#E8A33D"
+        android:pathData="M70.2,30 h1.6 v6 h-1.6 z" />
+    <path
+        android:fillColor="#E8A33D"
+        android:pathData="M70.2,52 h1.6 v8 h-1.6 z" />
+
+    <!-- 上升折线 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E8A33D"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M26,80 L42,68 L58,58 L74,40" />
+
+    <!-- 折线终点箭头 -->
+    <path
+        android:fillColor="#E8A33D"
+        android:pathData="M78,28 L88,36 L76,42 Z" />
+
+</vector>

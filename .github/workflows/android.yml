@@ -1,0 +1,123 @@
+name: Build Signed APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths-ignore: [ '**.md', '.github/**' ]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          yes | sdkmanager --licenses || true
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Generate or restore keystore
+        run: |
+          mkdir -p keystore
+          if [ -f keystore/release.keystore.b64 ]; then
+            base64 -d keystore/release.keystore.b64 > keystore/release.keystore
+            echo "STATUS=restored from repo"
+          else
+            keytool -genkeypair -v -keystore keystore/release.keystore -alias stockdesk \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass stockdesk -keypass stockdesk \
+              -dname "CN=StockDesk, OU=Personal, O=Local, L=Local, ST=Local, C=CN"
+            base64 keystore/release.keystore > keystore/release.keystore.b64
+            echo "STATUS=generated new"
+          fi
+          cat > keystore.properties <<EOF
+          storeFile=$PWD/keystore/release.keystore
+          storePassword=stockdesk
+          keyAlias=stockdesk
+          keyPassword=stockdesk
+          EOF
+          ls -l keystore/
+
+      - name: Ensure gradle wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            gradle wrapper --gradle-version 8.7 || {
+              curl -fsSL -o gradle/wrapper/gradle-wrapper.jar \
+                https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradle/wrapper/gradle-wrapper.jar
+            }
+          fi
+          chmod +x gradlew || true
+
+      - name: Build release APK
+        run: |
+          ./gradlew --no-daemon --stacktrace assembleRelease
+          ls -l app/build/outputs/apk/release/ || true
+
+      - name: Zipalign
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          BT=$ANDROID_SDK_ROOT/build-tools/35.0.0
+          $BT/zipalign -p -f 4 "$APK" app/build/outputs/apk/release/aligned.apk
+
+      - name: Sign APK
+        run: |
+          BT=$ANDROID_SDK_ROOT/build-tools/35.0.0
+          $BT/apksigner sign --ks keystore/release.keystore --ks-pass pass:stockdesk \
+            --ks-key-alias stockdesk --key-pass pass:stockdesk \
+            --out StockDesk-signed.apk app/build/outputs/apk/release/aligned.apk
+          $BT/apksigner verify --print-certs StockDesk-signed.apk
+          sha256sum StockDesk-signed.apk
+          ls -l StockDesk-signed.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StockDesk-APK
+          path: StockDesk-signed.apk
+
+      - name: Upload keystore artifact (keep this to sign future versions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-backup
+          path: keystore/release.keystore.b64
+          if-no-files-found: ignore
+
+      - name: Create or update Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version_name }}
+          name: StockDesk v${{ inputs.version_name }}
+          body: |
+            自动构建的 StockDesk 签名 APK（RSA-2048，SHA-256）。
+            下载 `StockDesk-signed.apk` 后点开安装。
+          files: StockDesk-signed.apk
+          fail_on_unmatched_files: false
